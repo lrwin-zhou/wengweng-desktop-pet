@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>八百和肥仔 · 桌宠设置</title>
+  </head>
+  <body>
+    <main class="pet-settings" aria-labelledby="settings-heading">
+      <header class="settings-header">
+        <h1 id="settings-heading">桌宠设置</h1>
+        <button class="close-button" id="btn-close-menu" type="button" aria-label="关闭设置" data-i18n-title="menu.close_title">×</button>
+      </header>
+
+      <nav class="settings-tabs" role="tablist" aria-label="桌宠设置">
+        <button id="tab-pets" type="button" role="tab" aria-selected="true" aria-controls="panel-pets" data-i18n="menu.tab_looks">外观</button>
+        <button id="tab-system" type="button" role="tab" aria-selected="false" aria-controls="panel-system" tabindex="-1" data-i18n="menu.tab_sys">系统</button>
+      </nav>
+
+      <div class="settings-body">
+        <section class="settings-panel" id="panel-pets" role="tabpanel" aria-labelledby="tab-pets">
+          <div class="cat-choices" id="breed-pills" role="group" aria-label="猫咪"></div>
+          <div class="appearance-controls">
+            <div class="range-row">
+              <label for="scale-slider" data-i18n="menu.scale_label">尺寸缩放</label>
+              <button class="range-value" id="scale-value" type="button" data-i18n-title="menu.scale_reset_title">100%</button>
+              <input id="scale-slider" type="range" min="20" max="150" value="100" />
+            </div>
+            <div class="range-row">
+              <label for="opacity-slider" data-i18n="menu.opacity_label">不透明度</label>
+              <button class="range-value" id="opacity-value" type="button" data-i18n-title="menu.opacity_reset_title">100%</button>
+              <input id="opacity-slider" type="range" min="20" max="100" value="100" />
+            </div>
+          </div>
+          <div class="photo-diy" id="photo-diy" hidden>
+            <button class="text-action" id="photo-diy-pick" type="button" data-i18n="photo.pick">用照片定制</button>
+            <p id="photo-diy-status" role="status"></p>
+            <form id="photo-diy-draft" hidden>
+              <div class="photo-draft-row">
+                <img id="photo-diy-preview" alt="" />
+                <label><span data-i18n="photo.name">猫咪名字</span><input id="photo-diy-name" type="text" maxlength="40" required /></label>
+              </div>
+              <div id="photo-diy-colors"></div>
+              <button class="text-action" id="photo-diy-save" type="submit" data-i18n="photo.save">保存并换猫</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="settings-panel" id="panel-system" role="tabpanel" aria-labelledby="tab-system" hidden>
+          <div class="system-options">
+            <label class="system-row"><span data-i18n="menu.toggle_top">桌面置顶</span><input id="always-on-top" type="checkbox" /></label>
+            <button class="system-row" id="reset-position" type="button">
+              <span data-i18n="menu.reset_pos_short">重置位置</span><span aria-hidden="true">↗</span>
+            </button>
+            <button class="system-row" id="diagnose-input" type="button" hidden>
+              <span data-i18n="tray.mac_diag">输入权限诊断</span><span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </section>
+        <p class="settings-status" id="settings-status" role="status" hidden></p>
+      </div>
+
+      <footer class="settings-footer">
+        <button class="quit-button" id="quit-app" type="button" data-i18n="menu.quit">退出</button>
+      </footer>
+    </main>
+    <script type="module" src="/src/menuMain.ts"></script>
+  </body>
+</html>
