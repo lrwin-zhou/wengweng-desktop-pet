@@ -13,7 +13,7 @@ const config = {
     windows: base.app.windows.map((window) => window.label === 'main' ? { ...window, title: productName } : window),
   },
   bundle: {
-    shortDescription: 'Wengweng, Babai and Feizai desktop companions',
+    shortDescription: 'Wengweng, Babai, Feizai and Aze desktop companions',
     icon: ['32x32.png', '128x128.png', '128x128@2x.png', 'icon.icns', 'icon.ico'].map((file) => `icons/wengweng/${file}`),
     resources: { '../LICENSE': 'LICENSE' },
     windows: {

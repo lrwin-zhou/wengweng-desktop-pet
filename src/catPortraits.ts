@@ -9,7 +9,7 @@ import yorkieRight from './portraits/yorkie-right.png';
 import bagelLeft from './portraits/bagel-left.png';
 import bagelRight from './portraits/bagel-right.png';
 import { isPortraitCat, PORTRAIT_BODIES, WENGWENG_EDITION, type PortraitId } from './portraitCats';
-import type { WengwengPortrait } from './wengwengPortrait';
+import type { HumanPortrait } from './humanPortrait';
 
 type Point = { x: number; y: number };
 type Side = 'left' | 'right';
@@ -119,17 +119,21 @@ function featherShoulder(image: HTMLImageElement): HTMLCanvasElement {
 }
 
 export async function loadCatPortraits(): Promise<CatPortraits> {
-  const [images, person] = await Promise.all([
+  const [images, people] = await Promise.all([
     Promise.all([
       PORTRAIT_BODIES.babai, babaiFocus, babaiLow, babaiLeft, babaiRight,
       PORTRAIT_BODIES.feizai, feizaiLeft, feizaiRight,
       PORTRAIT_BODIES.yorkie, yorkieLeft, yorkieRight,
       PORTRAIT_BODIES.bagel, bagelLeft, bagelRight,
     ].map(loadImage)),
-    WENGWENG_EDITION ? import('./wengwengPortrait').then(({ loadWengwengPortrait }) => loadWengwengPortrait()) : undefined,
+    WENGWENG_EDITION ? Promise.all([
+      import('./wengwengPortrait').then(({ loadWengwengPortrait }) => loadWengwengPortrait()),
+      import('./azePortrait').then(({ loadAzePortrait }) => loadAzePortrait()),
+    ]).then(([wengweng, aze]) => ({ wengweng, aze })) : undefined,
   ]);
   const [body, focus, low, left, right, blackBody, blackLeft, blackRight, dogBody, dogLeft, dogRight, goldBody, goldLeft, goldRight] = images;
   return new CatPortraits({
+    ...people,
     babai: {
       rest: { image: body, eyes: relaxedEyes }, focus: { image: focus, eyes: dippingEyes },
       low: { image: low, eyes: loweredEyes }, bodyWidth: 216, bodyAnchor: 0.605,
@@ -153,10 +157,10 @@ export async function loadCatPortraits(): Promise<CatPortraits> {
       pawWidth: { base: 23, reach: 0.13, max: 40, squash: 1.5, padding: 10 },
       shoulderRoots: { left: { x: 0.199, y: 0.552 }, right: { x: 0.480, y: 0.552 } }, mouseTrail: true,
     },
-  }, person);
+  });
 }
 
-type VisiblePortrait = PortraitRig | WengwengPortrait;
+type VisiblePortrait = PortraitRig | HumanPortrait;
 
 export class CatPortraits {
   private selectedId = '';
@@ -171,7 +175,7 @@ export class CatPortraits {
   private closed = false;
   private readonly shoulders: Record<Side, Point> = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
 
-  constructor(private readonly rigs: Record<Exclude<PortraitId, 'wengweng'>, PortraitRig>, private readonly person?: WengwengPortrait) {}
+  constructor(private readonly rigs: Partial<Record<PortraitId, VisiblePortrait>>) {}
 
   get showsMouseTrail(): boolean {
     const rig = this.visibleRig;
@@ -189,7 +193,7 @@ export class CatPortraits {
   select(id: string, now: number): boolean {
     if (id === this.selectedId) return false;
     this.selectedId = id;
-    const next = isPortraitCat(id) ? id === 'wengweng' ? this.person : this.rigs[id] : undefined;
+    const next = isPortraitCat(id) ? this.rigs[id] : undefined;
     const current = this.currentRig;
     this.currentRig = next;
     this.previousRig = next && current && !this.previousRig &&
