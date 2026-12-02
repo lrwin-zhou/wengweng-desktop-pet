@@ -129,7 +129,8 @@ export async function loadCatPortraits(): Promise<CatPortraits> {
     WENGWENG_EDITION ? Promise.all([
       import('./wengwengPortrait').then(({ loadWengwengPortrait }) => loadWengwengPortrait()),
       import('./azePortrait').then(({ loadAzePortrait }) => loadAzePortrait()),
-    ]).then(([wengweng, aze]) => ({ wengweng, aze })) : undefined,
+      import('./photoCompanionPortrait').then(({ loadPhotoCompanionPortrait }) => loadPhotoCompanionPortrait()),
+    ]).then(([wengweng, aze, photoCompanion]) => ({ wengweng, aze, 'photo-companion': photoCompanion })) : undefined,
   ]);
   const [body, focus, low, left, right, blackBody, blackLeft, blackRight, dogBody, dogLeft, dogRight, goldBody, goldLeft, goldRight] = images;
   return new CatPortraits({
@@ -172,6 +173,7 @@ export class CatPortraits {
   private eyesClosed = 0;
   private lastEyeFrameAt = 0;
   private typing = false;
+  private mouseActive = false;
   private closed = false;
   private readonly shoulders: Record<Side, Point> = { left: { x: 0, y: 0 }, right: { x: 0, y: 0 } };
 
@@ -180,6 +182,11 @@ export class CatPortraits {
   get showsMouseTrail(): boolean {
     const rig = this.visibleRig;
     return rig !== undefined && ('prepareFrame' in rig || rig.mouseTrail === true);
+  }
+
+  get singleArmLayer(): boolean {
+    const rig = this.visibleRig;
+    return rig !== undefined && 'prepareFrame' in rig && rig.singleArmLayer;
   }
 
   get active(): boolean {
@@ -203,11 +210,12 @@ export class CatPortraits {
     return true;
   }
 
-  prepareFrame(ctx: CanvasRenderingContext2D, now: number, base: Point, travel: number, closed: boolean, typing: boolean): void {
+  prepareFrame(ctx: CanvasRenderingContext2D, now: number, base: Point, travel: number, closed: boolean, typing: boolean, mouseActive: boolean): void {
     const elapsed = now - this.switchStartedAt;
     const dt = Math.min(100, Math.max(0, now - this.lastEyeFrameAt));
     this.lastEyeFrameAt = now;
     this.typing = typing;
+    this.mouseActive = mouseActive;
     this.closed = closed;
     this.eyesClosed = closed ? Math.min(1, this.eyesClosed + dt / 220) : Math.max(0, this.eyesClosed - dt / 140);
     this.pawTuck = 0;
@@ -253,7 +261,7 @@ export class CatPortraits {
     const rig = this.visibleRig;
     if (!rig) return;
     if ('prepareFrame' in rig) {
-      rig.prepareFrame(this.lastEyeFrameAt, this.closed, this.typing);
+      rig.prepareFrame(this.lastEyeFrameAt, this.closed, this.typing, this.mouseActive);
       rig.drawBody(ctx, top, base, breath, hunch);
       return;
     }

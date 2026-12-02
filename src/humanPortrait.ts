@@ -1,6 +1,7 @@
 type Point = { x: number; y: number };
 type Side = 'left' | 'right';
-type Expression = 'idle' | 'typing' | 'sleep';
+type Expression = 'idle' | 'typing' | 'sleep' | 'mouse';
+type ExpressionFrames = Record<Exclude<Expression, 'mouse'>, HTMLImageElement> & { mouse?: HTMLImageElement };
 
 interface HumanPortraitGeometry {
   bodyAnchor: Point;
@@ -8,6 +9,9 @@ interface HumanPortraitGeometry {
   shoulders: Record<Side, Point>;
   arms: Record<Side, { root: Point; hand: Point }>;
   sleeveFade: { start: number; end: number };
+  followArmAngle?: boolean;
+  minimumArmDrop?: number;
+  torsoClip?: Path2D;
 }
 
 async function loadImage(url: string): Promise<HTMLImageElement> {
@@ -33,11 +37,18 @@ function blendSleeve(image: HTMLImageElement, fadeRange: HumanPortraitGeometry['
 }
 
 export async function loadHumanPortrait(
-  urls: readonly [idle: string, typing: string, sleep: string, left: string, right: string],
+  urls: readonly [idle: string, typing: string, sleep: string, left: string, right: string, mouse?: string],
   geometry: HumanPortraitGeometry,
 ): Promise<HumanPortrait> {
-  const [idle, typing, sleep, left, right] = await Promise.all(urls.map(loadImage));
-  return new HumanPortrait({ idle, typing, sleep }, { left, right }, geometry);
+  const [idle, typing, sleep, left, right, mouse] = urls;
+  const [idleFrame, typingFrame, sleepFrame, leftArm, rightArm, mouseFrame] = await Promise.all([
+    loadImage(idle), loadImage(typing), loadImage(sleep), loadImage(left), loadImage(right),
+    mouse ? loadImage(mouse) : undefined,
+  ]);
+  return new HumanPortrait(
+    { idle: idleFrame, typing: typingFrame, sleep: sleepFrame, mouse: mouseFrame },
+    { left: leftArm, right: rightArm }, geometry,
+  );
 }
 
 export class HumanPortrait {
@@ -50,7 +61,7 @@ export class HumanPortrait {
   private now = 0;
 
   constructor(
-    private readonly faces: Record<Expression, HTMLImageElement>,
+    private readonly faces: ExpressionFrames,
     sleeves: Record<Side, HTMLImageElement>,
     private readonly geometry: HumanPortraitGeometry,
   ) {
@@ -60,9 +71,16 @@ export class HumanPortrait {
     };
   }
 
-  prepareFrame(now: number, eyesClosed: boolean, typing: boolean): void {
+  get singleArmLayer(): boolean {
+    return this.geometry.torsoClip !== undefined;
+  }
+
+  prepareFrame(now: number, eyesClosed: boolean, typing: boolean, mouseActive = false): void {
     this.now = now;
-    const next = eyesClosed ? 'sleep' : typing || now < this.expressionUntil ? 'typing' : 'idle';
+    let next: Expression = 'idle';
+    if (eyesClosed) next = 'sleep';
+    else if (typing || now < this.expressionUntil) next = 'typing';
+    else if (mouseActive && this.faces.mouse) next = 'mouse';
     if (next !== this.current) {
       this.previous = this.current;
       this.current = next;
@@ -93,12 +111,13 @@ export class HumanPortrait {
     ctx.rotate(angle);
     ctx.scale(scale.x, scaleY);
     ctx.translate(-bodyAnchor.x, -bodyAnchor.y);
+    if (this.geometry.torsoClip) ctx.clip(this.geometry.torsoClip);
     const to = Math.min(1, (this.now - this.changedAt) / 150);
     if (to < 1 && this.previous !== this.current) {
-      ctx.drawImage(this.faces[this.previous], 0, 0);
+      ctx.drawImage(this.faces[this.previous] ?? this.faces.idle, 0, 0);
       ctx.globalAlpha *= to;
     }
-    ctx.drawImage(this.faces[this.current], 0, 0);
+    ctx.drawImage(this.faces[this.current] ?? this.faces.idle, 0, 0);
     ctx.restore();
   }
 
@@ -109,10 +128,14 @@ export class HumanPortrait {
     const sourceY = hand.y - root.y;
     const wristBias = side === 'left' ? 4 : -4;
     const dx = tip.x + wristBias - from.x;
-    const dy = tip.y + 1 - from.y;
+    const targetY = this.geometry.minimumArmDrop === undefined
+      ? tip.y + 1
+      : Math.max(tip.y + 1, from.y + this.geometry.minimumArmDrop);
+    const dy = targetY - from.y;
     const span = Math.hypot(sourceX, sourceY);
     const across = 0.30 + 0.018 * squash;
-    const bendAngle = Math.max(1.03, Math.min(1.86, Math.atan2(dy, dx)));
+    const reachAngle = Math.atan2(dy, dx);
+    const bendAngle = this.geometry.followArmAngle ? reachAngle : Math.max(1.03, Math.min(1.86, reachAngle));
     ctx.save();
     ctx.translate(from.x, from.y);
     ctx.transform(dx / span, dy / span, -Math.sin(bendAngle) * across, Math.cos(bendAngle) * across, 0, 0);

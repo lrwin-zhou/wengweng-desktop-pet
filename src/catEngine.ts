@@ -13,7 +13,7 @@ import { resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catS
 import { DaFeiYuRenderer, type DaFeiYuLayout } from './dafeiyuRenderer';
 
 type PortraitRenderer = Pick<CatPortraits, 'active' | 'moving' | 'select' | 'prepareFrame' | 'drawBody' | 'drawPaw'> &
-  Partial<Pick<CatPortraits, 'showsMouseTrail'>>;
+  Partial<Pick<CatPortraits, 'showsMouseTrail'>> & { singleArmLayer?: boolean };
 
 export const LOGICAL_W = 420;
 export const LOGICAL_H = 440;
@@ -3635,8 +3635,10 @@ export class KuroCatEngine {
       const now = performance.now();
       const typing = this.heldKeys.size > 0 ||
         (now - this.lastAnyKeyAt < 360 && this.lastAnyKeyAt >= this.lastMouseMoveAt);
+      const mouseActive = this.mouseLeftDown || this.mouseRightDown || this.mouseMiddleDown ||
+        now - this.lastMouseMoveAt < 550;
       this.portraits.prepareFrame(ctx, now, this.spinePoint(1, breath),
-        cw / uniformScale, this.asleep || this.privacyClose > 0.45, typing);
+        cw / uniformScale, this.asleep || this.privacyClose > 0.45, typing, mouseActive);
     }
 
     // Layer 2: Plush cat tail (the portraits include their own tail).
@@ -5779,6 +5781,20 @@ export class KuroCatEngine {
   }
 
   private drawPaw(ctx: CanvasRenderingContext2D, paw: PawState, breath: number): void {
+    if (this.portraits?.singleArmLayer) {
+      if (paw.mode === 'peek') return;
+      const resting = this.spinePoint(1, breath);
+      const restX = resting.x + (paw.side === 'left' ? -26 : 26);
+      const clickDrop = paw.mode === 'mouse'
+        ? Math.max(this.mouseLeftPress, this.mouseRightPress, this.mouseMiddlePress) * 1.8
+        : 0;
+      const tip = {
+        x: paw.pos.x + (restX - paw.pos.x) * paw.idleWeight,
+        y: paw.pos.y + clickDrop + (resting.y + 6 - paw.pos.y) * paw.idleWeight,
+      };
+      this.portraits.drawPaw(ctx, paw.side, this.getLiveShoulder(paw, breath), tip, paw.impactSquash);
+      return;
+    }
     // 1) Seated idle vertical front legs (EXACT 4 clean lines of ORIG 0.3s!) OR planted diagonal supporting leg (ORIG 2.2s!)
     if (paw.idleWeight > 0.05) {
       ctx.save();

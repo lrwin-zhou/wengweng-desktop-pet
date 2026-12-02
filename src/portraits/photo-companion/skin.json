@@ -1,0 +1,11 @@
+{
+  "id": "photo-companion",
+  "name": "新桌宠",
+  "emoji": "👨🏻‍💻",
+  "builtin": true,
+  "furColor": "#e6dcca",
+  "eyeColorTop": "#422c20",
+  "pawColor": "#d9a385",
+  "accentColor": "#dfae3d",
+  "accentSideColor": "#a0762b"
+}

@@ -254,8 +254,10 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             .expect("bundled Wengweng portrait definition must be valid");
         let aze = serde_json::from_str(include_str!("../../src/portraits/aze/skin.json"))
             .expect("bundled Aze portrait definition must be valid");
+        let photo_companion = serde_json::from_str(include_str!("../../src/portraits/photo-companion/skin.json"))
+            .expect("bundled photo companion portrait definition must be valid");
         cats.insert(0, wengweng);
-        cats.push(aze);
+        cats.extend([aze, photo_companion]);
     }
     cats
 }
@@ -895,13 +897,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn wengweng_edition_keeps_existing_pets_and_adds_aze() {
+    fn wengweng_edition_keeps_existing_pets_and_adds_photo_companion() {
         if WENGWENG_EDITION {
             let catalog = builtin_cats();
             let ids: Vec<_> = catalog.iter().map(|cat| cat.id.as_str()).collect();
-            assert_eq!(ids, ["wengweng", "babai", "feizai", "aze"]);
+            assert_eq!(ids, ["wengweng", "babai", "feizai", "aze", "photo-companion"]);
             assert_eq!(DEFAULT_CAT_ID, "wengweng");
-            assert_eq!(catalog.last().unwrap().name, "阿泽");
+            assert_eq!(catalog[3].name, "阿泽");
+            assert_eq!(catalog[4].name, "新桌宠");
         }
     }
 

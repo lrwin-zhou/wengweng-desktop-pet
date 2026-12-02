@@ -1,8 +1,8 @@
 {
   "name": "wengweng-desktop-pet",
-  "version": "5.1.4",
+  "version": "5.1.5",
   "private": true,
-  "description": "嗡嗡、八百、肥仔和阿泽的键鼠联动桌宠",
+  "description": "嗡嗡、八百、肥仔、阿泽和新桌宠的键鼠联动桌宠",
   "type": "module",
   "scripts": {
     "dev": "vite",
